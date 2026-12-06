@@ -14,7 +14,7 @@
 - **Fess config (`fess_config.properties`)**: `setup.sh` generates `data/fess/opt/fess/fess_config.properties` from the upstream base for the pinned Fess version plus the codesearch overlay (`conf/fess_config.overlay.properties`) and an optional local override (`conf/fess_config.local.properties`). It is mounted at `/opt/fess`, which the image places ahead of its `/etc/fess` default on the classpath, so the generated file takes effect. Only the delta is tracked in git; the base auto-tracks the pinned version. See [Configuration](#configuration).
 - **Version pins (`.env`)**: `FESS_VERSION` / `OPENSEARCH_VERSION` are the single source of truth for the image tags (`compose.yaml`) and the `fess_config.properties` base.
 - **system.properties**: The live file (`data/fess/opt/fess/system.properties`) is generated from `data/fess/opt/fess/system.properties.template` by `setup.sh` on first run. The live file is git-ignored.
-- **Theme files**: The codesearch theme is fetched from the [fess-themes](https://github.com/codelibs/fess-themes) repository by `setup.sh` (from its `main` branch, which follows Fess 15.10; for a released Fess version, check out the matching branch of this repository, for example `15.9.x`, or set `FESS_THEMES_BRANCH` to the matching fess-themes branch. Re-fetched on every run; set `FESS_THEMES_SKIP_FETCH=1` to keep the local copy) and stored in `data/fess/themes/codesearch/`. This directory is mounted into the container at `/usr/share/fess/app/themes/codesearch`. The theme requires the facet fields configured in the overlay — see [Troubleshooting](#troubleshooting).
+- **Theme files**: The codesearch theme is fetched from the [fess-themes](https://github.com/codelibs/fess-themes) repository by `setup.sh` (from its `15.10.x` branch, which matches Fess 15.10; for another Fess version, check out the matching branch of this repository, for example `15.9.x`, or set `FESS_THEMES_BRANCH` to the matching fess-themes branch. Re-fetched on every run; set `FESS_THEMES_SKIP_FETCH=1` to keep the local copy) and stored in `data/fess/themes/codesearch/`. This directory is mounted into the container at `/usr/share/fess/app/themes/codesearch`. The theme requires the facet fields configured in the overlay — see [Troubleshooting](#troubleshooting).
 - **index.filetype**: Source-code aware mimetype→label map, maintained in `conf/fess_config.overlay.properties` (a multi-line value, so it lives in the file rather than a `-D` flag). The `filetype` value behind the language facet and the `filetype:` filter comes from this map, so `.js` / `.mjs` files are labelled `javascript` and `.yml` / `.yaml` files `yaml`. Rust (`.rs`) files are labelled `rust`: Tika 4.2 detects them as `text/x-rust` and earlier versions as `application/rls-services+xml`, so both types are mapped to the label. TypeScript (`.ts` / `.tsx`), `.jsx`, `.cjs`, Vue, SCSS and TOML files are detected as `text/plain` and are therefore labelled `txt`, so `filetype:` cannot tell them apart.
 - **Management CLI (`fessctl`)**: Repositories are registered and crawls are triggered with [`fessctl`](https://github.com/codelibs/fessctl), the official Fess admin-API CLI (see [Install fessctl](#install-fessctl)).
 - **Verification (`bin/verify.sh`)**: Checks at runtime that the generated config is in effect and that the live index has the codesearch fields mapped. Run it after `setup.sh` and after any version bump (see [Verify the Setup](#verify-the-setup)).
@@ -68,7 +68,7 @@ Once documents are indexed, it also probes the search API by comparing the theme
 
 `fessctl` (used in the next steps) authenticates to Fess with an access token. Create one with the `{role}admin-api` permission on the Admin Access Token page ([http://localhost:8080/admin/accesstoken/](http://localhost:8080/admin/accesstoken/)).
 
-For more details, see the [Admin Access Token Guide](https://fess.codelibs.org/15.9/admin/accesstoken-guide.html).
+For more details, see the [Admin Access Token Guide](https://fess.codelibs.org/15.10/admin/accesstoken-guide.html).
 
 ### Install fessctl
 
@@ -83,7 +83,7 @@ pipx install fessctl      # or: uv tool install fessctl
 ```bash
 export FESS_ENDPOINT=http://localhost:8080
 export FESS_ACCESS_TOKEN=<your-access-token>
-export FESS_VERSION=15.9.0   # or snapshot for the development build
+export FESS_VERSION=15.10.0   # or snapshot for the development build
 fessctl ping    # reports the search engine status (GREEN when ready)
 ```
 
@@ -198,12 +198,12 @@ docker compose -f compose.yaml up -d
 
 | `FESS_VERSION` | base ref |
 |----------------|----------|
-| `15.9.0`, `15.8.0`, … | `fess-<version>` (the release tag) |
-| `15.9.0-noble`, `15.9.0-al2023` | `fess-<version>` (the OS suffix is dropped) |
+| `15.10.0`, `15.9.0`, … | `fess-<version>` (the release tag) |
+| `15.10.0-noble`, `15.10.0-al2023` | `fess-<version>` (the OS suffix is dropped) |
 | `snapshot`, `snapshot-noble`, `snapshot-al2023`, `15.10.0-SNAPSHOT` | `main` |
 | anything else (`latest`, `15.8`, …) | **rejected** — pin an explicit release, or set `FESS_CONFIG_BASE_REF` |
 
-An exported `FESS_VERSION` takes precedence over `.env` in `render-fess-config.sh`, `register_github.sh` and `migrate-to-javascript.sh`, just as it does for `docker compose`, so a one-off run against another image needs no edit to `.env`: `FESS_VERSION=snapshot bash ./bin/setup.sh`. `fessctl` only accepts a numeric version, so the two fessctl wrappers drop an image-tag suffix (`15.9.0-noble` → `15.9.0`) and map every snapshot tag to the development line (`15.10.0`); to target a release, run them with an explicit version such as `FESS_VERSION=15.9.0`.
+An exported `FESS_VERSION` takes precedence over `.env` in `render-fess-config.sh`, `register_github.sh` and `migrate-to-javascript.sh`, just as it does for `docker compose`, so a one-off run against another image needs no edit to `.env`, for example `FESS_VERSION=snapshot FESS_THEMES_BRANCH=main bash ./bin/setup.sh` for the development build. `fessctl` only accepts a numeric version, so the two fessctl wrappers drop an image-tag suffix (`15.10.0-noble` → `15.10.0`) and map every snapshot tag to `15.10.0`; to target another release, run them with an explicit version such as `FESS_VERSION=15.9.0`.
 
 Floating tags are rejected on purpose: `latest` has no matching source ref, so there is no way to render a base config that is guaranteed to match the running image. For a ref this mapping does not cover — an unreleased version, or a maintenance branch — name it explicitly:
 
@@ -211,7 +211,7 @@ Floating tags are rejected on purpose: `latest` has no matching source ref, so t
 FESS_CONFIG_BASE_REF=15.9.x bash ./bin/render-fess-config.sh
 ```
 
-Plugin versions are **not** derived from `FESS_VERSION` — snapshot images have no matching plugin release. Override them per plugin if the pinned one is too old, e.g. `FESS_DS_GIT_VERSION=15.9.0 bash ./bin/setup.sh`. A `-SNAPSHOT` version (`FESS_DS_GIT_VERSION=15.10.0-SNAPSHOT`) is resolved to its newest build in `https://maven.codelibs.org/snapshot` (`FESS_PLUGIN_SNAPSHOT_REPO_URL`).
+Plugin versions are **not** derived from `FESS_VERSION` — snapshot images have no matching plugin release. Override them per plugin if the pinned one does not fit the image, e.g. `FESS_DS_GIT_VERSION=15.9.0 bash ./bin/setup.sh` for Fess 15.9.0. A `-SNAPSHOT` version (`FESS_DS_GIT_VERSION=15.10.0-SNAPSHOT`) is resolved to its newest build in `https://maven.codelibs.org/snapshot` (`FESS_PLUGIN_SNAPSHOT_REPO_URL`).
 
 Plugin jars are downloaded from `https://maven.codelibs.org/release`, where Fess plugins are published from the 15.8 line on. Releases up to 15.7.0 are on Maven Central instead, so pinning an older plugin also needs `FESS_PLUGIN_REPO_URL=https://repo1.maven.org/maven2`.
 

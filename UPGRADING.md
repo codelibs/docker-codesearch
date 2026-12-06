@@ -4,6 +4,15 @@ Steps for moving an existing Code Search deployment to a newer version. For a fr
 
 ## Upgrading from Fess 15.9 to 15.10
 
+`.env` now pins Fess 15.10.0, and `bin/setup.sh` downloads `fess-ds-git` 15.10.0 and fetches the codesearch theme from the `15.10.x` branch of fess-themes. After `git pull` (add `-f compose-production.yaml` to the `docker compose` commands if you use it):
+
+```bash
+bash ./bin/setup.sh
+docker compose -f compose.yaml pull
+docker compose -f compose.yaml up -d
+bash ./bin/verify.sh   # once Fess is up
+```
+
 OpenSearch moves from 3.9.0 to 3.10.1 (`OPENSEARCH_VERSION`). `docker compose pull` and `docker compose up -d` open the existing data volume as it is: the indices and the search results are unchanged, and no reindex or re-crawl is needed. A volume that 3.10.1 has opened cannot be opened by 3.9.0 again, so copy the volume first if you may need to go back.
 
 ## Upgrading from Fess 15.8 to 15.9
@@ -13,7 +22,7 @@ Fess 15.9 moved the Groovy script engine out of core into the `fess-script-groov
 Switch them to JavaScript once, right after the upgrade:
 
 ```bash
-# 1. set FESS_VERSION=15.9.x in .env, then
+# 1. check out the 15.9.x branch of this repository (git checkout 15.9.x), then
 bash ./bin/setup.sh
 docker compose -f compose.yaml up -d
 # 2. once Fess is up (the documents in the index are kept as they are)
