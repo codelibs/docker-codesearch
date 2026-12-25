@@ -2,6 +2,24 @@
 
 Steps for moving an existing Code Search deployment to a newer version. For a fresh install, see [README.md](README.md).
 
+## Upgrading from Fess 15.10 to 15.11
+
+The `main` branch of this repository now follows the in-development build of Fess 15.11.
+**To stay on Fess 15.10, use the `15.10.x` branch** (`git fetch && git checkout 15.10.x`).
+
+`.env` now pins `snapshot`, `bin/setup.sh` downloads `fess-ds-git` 15.11.0-SNAPSHOT and fetches
+the codesearch theme from the `main` branch of fess-themes. After `git pull` (add
+`-f compose-production.yaml` to the `docker compose` commands if you use it):
+
+```bash
+bash ./bin/setup.sh
+docker compose -f compose.yaml pull
+docker compose -f compose.yaml up -d
+```
+
+A snapshot build is not a release: back up the data before you move an existing environment to it.
+See the [Fess UPGRADING.md](https://github.com/codelibs/fess/blob/main/UPGRADING.md) for what changes in 15.11.
+
 ## Upgrading from Fess 15.9 to 15.10
 
 `.env` now pins Fess 15.10.0, and `bin/setup.sh` downloads `fess-ds-git` 15.10.0 and fetches the codesearch theme from the `15.10.x` branch of fess-themes. After `git pull` (add `-f compose-production.yaml` to the `docker compose` commands if you use it):
