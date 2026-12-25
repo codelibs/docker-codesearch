@@ -59,7 +59,10 @@ services:
       - ./data/opensearch/usr/share/opensearch/data:/usr/share/opensearch/data
       - ./data/opensearch/usr/share/opensearch/config/dictionary:/usr/share/opensearch/config/dictionary
     ports:
-      - 9200:9200
+      # Fess reaches OpenSearch over the compose network (search01:9200); this publish is only
+      # for the host (bin/verify.sh, debugging). The security plugin is disabled, so do not
+      # publish 9200 on a public interface.
+      - "127.0.0.1:9200:9200"
     networks:
       - codesearch_net
     logging:
