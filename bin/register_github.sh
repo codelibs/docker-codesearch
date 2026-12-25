@@ -82,11 +82,11 @@ command -v python3 >/dev/null 2>&1 || die "python3 not found."
 # fessctl selects its API flavour from FESS_VERSION and accepts only <x.y.z>, while
 # compose uses the same variable as an image tag. Default to the .env pin and drop
 # an image-tag suffix (15.9.0-noble) so both can share it. A snapshot tag maps to
-# the development line (15.10.0); update that number when main moves on.
+# the development line (15.11.0); update that number when main moves on.
 base_dir=$(cd "$(dirname "$0")/.." && pwd)
 [ -n "${FESS_VERSION:-}" ] || FESS_VERSION=$(sed -n 's/^FESS_VERSION=//p' "${base_dir}/.env" 2>/dev/null | tail -1)
 case "$FESS_VERSION" in
-  snapshot | snapshot-* | *-SNAPSHOT | *-snapshot) FESS_VERSION="15.10.0" ;; # the development line
+  snapshot | snapshot-* | *-SNAPSHOT | *-snapshot) FESS_VERSION="15.11.0" ;; # the development line
   *) FESS_VERSION="${FESS_VERSION%%-*}" ;;
 esac
 case "$FESS_VERSION" in

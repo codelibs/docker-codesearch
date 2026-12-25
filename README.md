@@ -14,7 +14,7 @@
 - **Fess config (`fess_config.properties`)**: `setup.sh` generates `data/fess/opt/fess/fess_config.properties` from the upstream base for the pinned Fess version plus the codesearch overlay (`conf/fess_config.overlay.properties`) and an optional local override (`conf/fess_config.local.properties`). It is mounted at `/opt/fess`, which the image places ahead of its `/etc/fess` default on the classpath, so the generated file takes effect. Only the delta is tracked in git; the base auto-tracks the pinned version. See [Configuration](#configuration).
 - **Version pins (`.env`)**: `FESS_VERSION` / `OPENSEARCH_VERSION` are the single source of truth for the image tags (`compose.yaml`) and the `fess_config.properties` base.
 - **system.properties**: The live file (`data/fess/opt/fess/system.properties`) is generated from `data/fess/opt/fess/system.properties.template` by `setup.sh` on first run. The live file is git-ignored.
-- **Theme files**: The codesearch theme is fetched from the [fess-themes](https://github.com/codelibs/fess-themes) repository by `setup.sh` (from its `15.10.x` branch, which matches Fess 15.10; for another Fess version, check out the matching branch of this repository, for example `15.9.x`, or set `FESS_THEMES_BRANCH` to the matching fess-themes branch. Re-fetched on every run; set `FESS_THEMES_SKIP_FETCH=1` to keep the local copy) and stored in `data/fess/themes/codesearch/`. This directory is mounted into the container at `/usr/share/fess/app/themes/codesearch`. The theme requires the facet fields configured in the overlay — see [Troubleshooting](#troubleshooting).
+- **Theme files**: The codesearch theme is fetched from the [fess-themes](https://github.com/codelibs/fess-themes) repository by `setup.sh` (from its `main` branch, which matches the Fess 15.11 development build that `.env` pins; for Fess 15.10 or 15.9, check out the matching branch of this repository (`15.10.x`, `15.9.x`), or set `FESS_THEMES_BRANCH` to the matching fess-themes branch. Re-fetched on every run; set `FESS_THEMES_SKIP_FETCH=1` to keep the local copy) and stored in `data/fess/themes/codesearch/`. This directory is mounted into the container at `/usr/share/fess/app/themes/codesearch`. The theme requires the facet fields configured in the overlay — see [Troubleshooting](#troubleshooting).
 - **index.filetype**: Source-code aware mimetype→label map, maintained in `conf/fess_config.overlay.properties` (a multi-line value, so it lives in the file rather than a `-D` flag). The `filetype` value behind the language facet and the `filetype:` filter comes from this map, so `.js` / `.mjs` files are labelled `javascript` and `.yml` / `.yaml` files `yaml`. Rust (`.rs`) files are labelled `rust`: Tika 4.2 detects them as `text/x-rust` and earlier versions as `application/rls-services+xml`, so both types are mapped to the label. TypeScript (`.ts` / `.tsx`), `.jsx`, `.cjs`, Vue, SCSS and TOML files are detected as `text/plain` and are therefore labelled `txt`, so `filetype:` cannot tell them apart.
 - **Management CLI (`fessctl`)**: Repositories are registered and crawls are triggered with [`fessctl`](https://github.com/codelibs/fessctl), the official Fess admin-API CLI (see [Install fessctl](#install-fessctl)).
 - **Verification (`bin/verify.sh`)**: Checks at runtime that the generated config is in effect and that the live index has the codesearch fields mapped. Run it after `setup.sh` and after any version bump (see [Verify the Setup](#verify-the-setup)).
@@ -83,7 +83,7 @@ pipx install fessctl      # or: uv tool install fessctl
 ```bash
 export FESS_ENDPOINT=http://localhost:8080
 export FESS_ACCESS_TOKEN=<your-access-token>
-export FESS_VERSION=15.10.0   # or snapshot for the development build
+export FESS_VERSION=15.11.0   # fessctl needs a number; 15.11.0 is the development build
 fessctl ping    # reports the search engine status (GREEN when ready)
 ```
 
@@ -200,10 +200,10 @@ docker compose -f compose.yaml up -d
 |----------------|----------|
 | `15.10.0`, `15.9.0`, … | `fess-<version>` (the release tag) |
 | `15.10.0-noble`, `15.10.0-al2023` | `fess-<version>` (the OS suffix is dropped) |
-| `snapshot`, `snapshot-noble`, `snapshot-al2023`, `15.10.0-SNAPSHOT` | `main` |
+| `snapshot`, `snapshot-noble`, `snapshot-al2023`, `15.11.0-SNAPSHOT` | `main` |
 | anything else (`latest`, `15.8`, …) | **rejected** — pin an explicit release, or set `FESS_CONFIG_BASE_REF` |
 
-An exported `FESS_VERSION` takes precedence over `.env` in `render-fess-config.sh`, `register_github.sh` and `migrate-to-javascript.sh`, just as it does for `docker compose`, so a one-off run against another image needs no edit to `.env`, for example `FESS_VERSION=snapshot FESS_THEMES_BRANCH=main bash ./bin/setup.sh` for the development build. `fessctl` only accepts a numeric version, so the two fessctl wrappers drop an image-tag suffix (`15.10.0-noble` → `15.10.0`) and map every snapshot tag to `15.10.0`; to target another release, run them with an explicit version such as `FESS_VERSION=15.9.0`.
+An exported `FESS_VERSION` takes precedence over `.env` in `render-fess-config.sh`, `register_github.sh` and `migrate-to-javascript.sh`, just as it does for `docker compose`, so a one-off run against another image needs no edit to `.env`, for example `FESS_VERSION=snapshot-noble bash ./bin/setup.sh`. `fessctl` only accepts a numeric version, so the two fessctl wrappers drop an image-tag suffix (`15.10.0-noble` → `15.10.0`) and map every snapshot tag to `15.11.0`; to target another release, run them with an explicit version such as `FESS_VERSION=15.9.0`.
 
 Floating tags are rejected on purpose: `latest` has no matching source ref, so there is no way to render a base config that is guaranteed to match the running image. For a ref this mapping does not cover — an unreleased version, or a maintenance branch — name it explicitly:
 
@@ -211,7 +211,7 @@ Floating tags are rejected on purpose: `latest` has no matching source ref, so t
 FESS_CONFIG_BASE_REF=15.9.x bash ./bin/render-fess-config.sh
 ```
 
-Plugin versions are **not** derived from `FESS_VERSION` — snapshot images have no matching plugin release. Override them per plugin if the pinned one does not fit the image, e.g. `FESS_DS_GIT_VERSION=15.9.0 bash ./bin/setup.sh` for Fess 15.9.0. A `-SNAPSHOT` version (`FESS_DS_GIT_VERSION=15.10.0-SNAPSHOT`) is resolved to its newest build in `https://maven.codelibs.org/snapshot` (`FESS_PLUGIN_SNAPSHOT_REPO_URL`).
+Plugin versions are **not** derived from `FESS_VERSION` — snapshot images have no matching plugin release. Override them per plugin if the pinned one does not fit the image, e.g. `FESS_DS_GIT_VERSION=15.9.0 bash ./bin/setup.sh` for Fess 15.9.0. A `-SNAPSHOT` version (the default is `15.11.0-SNAPSHOT`) is resolved to its newest build in `https://maven.codelibs.org/snapshot` (`FESS_PLUGIN_SNAPSHOT_REPO_URL`).
 
 Plugin jars are downloaded from `https://maven.codelibs.org/release`, where Fess plugins are published from the 15.8 line on. Releases up to 15.7.0 are on Maven Central instead, so pinning an older plugin also needs `FESS_PLUGIN_REPO_URL=https://repo1.maven.org/maven2`.
 
@@ -225,7 +225,7 @@ Upgrading across Fess versions can need one-time steps; see [UPGRADING.md](UPGRA
 
 Unlike `fess_config.properties`, it is **not** regenerated per version, so it can drift from upstream. `bin/verify.sh` reports the dangerous direction (a core field the running Fess expects that the fork lacks) as an advisory `WARN`; it currently reports none for 15.8.0 or 15.9.0-SNAPSHOT. Refresh it by hand when upstream adds document fields.
 
-The 15.8 refresh carries over the semantic-chunk mapping Fess 15.8 ships unconditionally: `index.knn` in `fess.json` and the `content_chunk_vector` / `content_chunk_status` document fields. Codesearch does not use semantic search — the `content-chunk-vector-indexer` job and `content_chunker.search.enabled` are both off by default — but the mapping is only ever applied to a brand-new index, so shipping it now is what keeps enabling it later from requiring a full re-crawl. It does make the k-NN plugin a hard requirement; `ghcr.io/codelibs/fess-opensearch` bundles it.
+The 15.8 refresh carries over the semantic-chunk mapping Fess 15.8 ships unconditionally: `index.knn` in `fess.json` and the `content_chunk_vector` / `content_chunk_status` document fields. Codesearch does not use semantic search — the `content-chunk-vector-indexer` job and `rank.fusion.mode` stays `keyword` by default — but the mapping is only ever applied to a brand-new index, so shipping it now is what keeps enabling it later from requiring a full re-crawl. It does make the k-NN plugin a hard requirement; `ghcr.io/codelibs/fess-opensearch` bundles it.
 
 The 15.9 refresh carries over what Fess 15.9 added to the document index: the `etag`, `last_modifier` and `tag` document fields, and the `prolonged_sound_mark_filter` char filter in `standard_analyzer` / `standard_search_analyzer`, which folds a dash written as a long vowel mark after kana and leaves ASCII source text alone. The `mapping.txt` copies under `fess/` follow upstream too, but Fess registers its dictionary files from its own `fess_indices/fess` directory, not from `_codesearch`, so those copies only stay identical to upstream.
 
