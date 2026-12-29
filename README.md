@@ -101,14 +101,13 @@ fessctl dataconfig create \
 base_url=https://github.com/codelibs/fess-suggest/blob/master/
 commit_id=master
 extractors=text/.*:textExtractor,application/xml:textExtractor,application/javascript:textExtractor,application/json:textExtractor,application/x-sh:textExtractor,application/x-bat:textExtractor,audio/.*:filenameExtractor,chemical/.*:filenameExtractor,image/.*:filenameExtractor,model/.*:filenameExtractor,video/.*:filenameExtractor,
-delete_old_docs=false
 repository_path=/home/fess/workspace/fess-suggest' \
   --handler-script 'url=url
 host="github.com"
 site="github.com/codelibs/fess-suggest/" + path
 title=name
 content=container.getComponent("documentHelper").appendLineNumber("L", content)
-digest=author.toExternalString()
+digest=author.getName()
 content_length=contentLength
 last_modified=timestamp
 timestamp=timestamp

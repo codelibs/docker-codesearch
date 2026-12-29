@@ -20,6 +20,25 @@ docker compose -f compose.yaml up -d
 A snapshot build is not a release: back up the data before you move an existing environment to it.
 See the [Fess UPGRADING.md](https://github.com/codelibs/fess/blob/main/UPGRADING.md) for what changes in 15.11.
 
+### Update the Git data stores
+
+`bin/register_github.sh` wrote two settings into the data stores which it now writes differently. It
+does not change a data store that already exists.
+
+* Parameter: `delete_old_docs=false`. The first crawl on 15.11 indexes each repository as a whole
+  again, and with this line it keeps the old documents of files which were renamed or deleted since the
+  last crawl. Delete the line.
+* Script: `digest=author.toExternalString()`. A result without a matching line, such as a file name
+  match, shows the digest as its snippet, so searchers saw the author's e-mail address. Change the line
+  to `digest=author.getName()`.
+
+Once Fess is up on 15.11, and before the next crawl, open each Git data store on
+[http://localhost:8080/admin/dataconfig/](http://localhost:8080/admin/dataconfig/) and make both
+changes. Do not delete `delete_old_docs=false` while you are still on 15.10. If a crawl has already run
+on 15.11, run `bash ./bin/setup.sh` again to get the current `fess-ds-git` and
+`docker compose -f compose.yaml up -d --force-recreate fess01`, then make both changes, delete the
+`prev_commit_id` line from Parameter as well, and run the crawl again.
+
 ## Upgrading from Fess 15.9 to 15.10
 
 `.env` now pins Fess 15.10.0, and `bin/setup.sh` downloads `fess-ds-git` 15.10.0 and fetches the codesearch theme from the `15.10.x` branch of fess-themes. After `git pull` (add `-f compose-production.yaml` to the `docker compose` commands if you use it):

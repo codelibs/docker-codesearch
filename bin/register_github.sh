@@ -128,7 +128,6 @@ handler_parameter="uri=${git_url}
 base_url=${base_url}
 commit_id=${branch}
 extractors=text/.*:textExtractor,application/xml:textExtractor,application/javascript:textExtractor,application/json:textExtractor,application/x-sh:textExtractor,application/x-bat:textExtractor,audio/.*:filenameExtractor,chemical/.*:filenameExtractor,image/.*:filenameExtractor,model/.*:filenameExtractor,video/.*:filenameExtractor,
-delete_old_docs=false
 repository_path=/home/fess/workspace/${repo}"
 # The handler script below is valid JavaScript and Groovy alike. Fess 15.9 ships
 # JavaScript in core and Groovy only as a plugin, so name the type explicitly
@@ -144,7 +143,7 @@ host=\"${domain}\"
 site=\"${domain}/${org}/${repo}/\" + path
 title=name
 content=container.getComponent(\"documentHelper\").appendLineNumber(\"L\", content)
-digest=author.toExternalString()
+digest=author.getName()
 content_length=contentLength
 last_modified=timestamp
 timestamp=timestamp
