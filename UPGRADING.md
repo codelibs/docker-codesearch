@@ -2,6 +2,23 @@
 
 Steps for moving an existing Code Search deployment to a newer version. For a fresh install, see [README.md](README.md).
 
+## Stop showing authors' e-mail addresses (Fess 15.10)
+
+`bin/register_github.sh` wrote `digest=author.toExternalString()` into the data stores. A result without
+a matching line, such as a file name match, shows the digest as its snippet, so searchers saw the
+author's e-mail address. The script now writes `digest=author.getName()`, but it does not change a data
+store that already exists.
+
+After `git pull`, run the crawl once and wait for it to finish, which removes the documents of files
+deleted or renamed since the last one. Then, while no crawl is running, open each Git data store on
+[http://localhost:8080/admin/dataconfig/](http://localhost:8080/admin/dataconfig/):
+
+1. In Script, change the `digest` line to `digest=author.getName()`.
+2. In Parameter, delete the `prev_commit_id` line, so that the next crawl indexes every file again. The
+   documents of unchanged files keep the old digest otherwise. Keep `delete_old_docs=false`.
+
+Then run the crawl with `fessctl scheduler start default_crawler`.
+
 ## Upgrading from Fess 15.9 to 15.10
 
 `.env` now pins Fess 15.10.0, and `bin/setup.sh` downloads `fess-ds-git` 15.10.0 and fetches the codesearch theme from the `15.10.x` branch of fess-themes. After `git pull` (add `-f compose-production.yaml` to the `docker compose` commands if you use it):
